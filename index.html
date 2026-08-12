@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>DPOAE Threshold Reader</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet" />
+<link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div class="scanline" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="wrap">
+    <p class="eyebrow">BioSigRZ&nbsp;·&nbsp;distortion-product otoacoustic emissions</p>
+    <h1>Detection<br>thresholds</h1>
+    <p class="lede">Drop a <code>.arf</code> recording below. For every test frequency, this finds
+      the quietest level where the emission still rises clear of the noise — read straight from
+      the binary, in your browser. Nothing is uploaded anywhere.</p>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <!-- LOAD + CONTROLS -->
+  <section class="console" aria-label="Load and settings">
+    <div id="drop" class="dropzone" tabindex="0" role="button" aria-label="Choose or drop an .arf file">
+      <input id="file" type="file" accept=".arf" hidden />
+      <div class="dz-mark" aria-hidden="true">
+        <svg viewBox="0 0 48 48" width="40" height="40"><path d="M24 6v24M24 30l-9-9M24 30l9-9M8 38h32" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </div>
+      <p class="dz-main">Drop an <strong>.arf</strong> file<span class="dz-sep"> or </span><span class="dz-link">browse</span></p>
+      <p class="dz-sub" id="dz-status">No file loaded</p>
+    </div>
+
+    <div class="controls" aria-label="Detection settings">
+      <fieldset class="ctl">
+        <legend>Peak measured at</legend>
+        <div class="seg" role="radiogroup">
+          <label><input type="radio" name="target" value="DP" checked /><span>DP&nbsp;(2f1−f2)</span></label>
+          <label><input type="radio" name="target" value="F1" /><span>F1 primary</span></label>
+        </div>
+        <p class="hint" id="target-hint">DP is the emission the cochlea generates (2·f1−f2); its peak fades as
+          the level drops, which is what yields a threshold. F1 is the played stimulus tone — always present, so it
+          pins to the lowest level at every frequency (useful only as a stimulus check).</p>
+      </fieldset>
+
+      <div class="ctl-row">
+        <label class="ctl num">Window behind
+          <input id="winback" type="number" value="4" min="0" max="100" step="1" />
+        </label>
+        <label class="ctl num">Window ahead
+          <input id="winfwd" type="number" value="5" min="0" max="100" step="1" />
+        </label>
+        <label class="ctl num">Peak−avg&nbsp;≥&nbsp;(dB)
+          <input id="delta" type="number" value="3" min="0" max="60" step="0.5" />
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <!-- RESULTS -->
+  <section id="results" class="results" hidden aria-live="polite">
+
+    <div class="result-head">
+      <h2>Detection matrix</h2>
+      <p class="sub">Rows are frequencies, low to high. Columns are stimulus level, loud to quiet.
+        A cell is lit when the value at the actual 2F1−F2 point sits at least the set margin above
+        the average of the surrounding window. Reading down from the loudest level, the ringed cell is the quietest one
+        in the unbroken run of lit cells — that level is the threshold. Click any cell to see its spectrum.</p>
+    </div>
+
+    <div class="matrix-scroll">
+      <div id="matrix" class="matrix"></div>
+    </div>
+
+    <div class="result-grid">
+      <div class="panel thresholds">
+        <div class="panel-head">
+          <h3>Thresholds</h3>
+          <button id="dl-thr" class="btn">Download CSV</button>
+        </div>
+        <table id="thr-table" class="data">
+          <thead><tr><th>Frequency</th><th>Threshold</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <div class="panel scope">
+        <div class="panel-head">
+          <h3 id="scope-title">Spectrum</h3>
+          <button id="dl-detail" class="btn ghost">Detail CSV</button>
+        </div>
+        <dl id="params" class="params" hidden></dl>
+        <canvas id="scope" width="640" height="260" aria-label="Spectrum of the selected trace"></canvas>
+        <p class="scope-meta" id="scope-meta">Pick a cell in the matrix to inspect its trace.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="emptyhelp" class="emptyhelp">
+    <div class="eh-line"></div>
+    <p>Waiting for a recording. This reader expects the multi-trace DPOAE format —
+       seven frequencies stepped across a range of levels.</p>
+  </section>
+
+</main>
+
+<footer class="foot wrap">
+  <span>Runs entirely on your machine · open <code>index.html</code> in any browser</span>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
